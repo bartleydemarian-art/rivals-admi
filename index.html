@@ -1,0 +1,138 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RIVALS ADMIN | Key System</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#090909;color:white;
+ font-family:Arial,sans-serif;
+ min-height:100vh;display:grid;
+ place-items:center;padding:20px
+}
+.panel{
+ width:100%;max-width:420px;
+ background:#151515;border:1px solid #8b1717;
+ border-radius:18px;padding:26px;
+ box-shadow:0 0 30px #650d0d55
+}
+h1{text-align:center;font-size:28px}
+h1 span{color:#ef3030}
+.sub{text-align:center;color:#aaa}
+label{display:block;margin:18px 0 8px}
+input{
+ width:100%;padding:14px;
+ background:#090909;color:white;
+ border:1px solid #555;border-radius:8px
+}
+button{
+ width:100%;padding:14px;margin-top:12px;
+ background:#b51d25;color:white;
+ border:0;border-radius:8px;
+ font-weight:bold;font-size:15px
+}
+button.secondary{background:#292929}
+button:disabled{opacity:.5}
+.result{
+ background:#090909;padding:15px;
+ border:1px solid #555;border-radius:8px;
+ margin-top:18px;overflow-wrap:anywhere
+}
+.small{text-align:center;color:#999;font-size:12px}
+#message{color:#ff7777;text-align:center}
+</style>
+</head>
+<body>
+<div class="panel">
+<h1>RIVALS <span>ADMIN</span></h1>
+<p class="sub">KEY GENERATOR</p>
+
+<label>Admin secret</label>
+<input id="secret" type="password"
+placeholder="Enter your admin secret">
+
+<button id="generate">GENERATE KEY</button>
+
+<div class="result">
+<p>YOUR ACCESS KEY</p>
+<strong id="key">No key generated</strong>
+</div>
+
+<button class="secondary" id="copy">
+COPY KEY
+</button>
+
+<hr style="border-color:#333;margin:24px 0">
+
+<label>Verify an access key</label>
+<input id="verifyKey" placeholder="Enter access key">
+
+<button class="secondary" id="verify">
+VERIFY KEY
+</button>
+
+<p id="message"></p>
+<p class="small">Keys expire after 24 hours.</p>
+</div>
+
+<script>
+const API = "YOUR_CLOUDFLARE_WORKER_URL";
+
+const message = document.getElementById("message");
+const keyDisplay = document.getElementById("key");
+
+async function request(path, data, secret=""){
+ const response = await fetch(API + path,{
+  method:"POST",
+  headers:{
+   "Content-Type":"application/json",
+   "X-Admin-Secret":secret
+  },
+  body:JSON.stringify(data)
+ });
+ const result = await response.json();
+ if(!response.ok) throw new Error(result.error || "Request failed");
+ return result;
+}
+
+document.getElementById("generate").onclick=async()=>{
+ message.textContent="Generating...";
+ try{
+  const result=await request(
+   "/generate",{},
+   document.getElementById("secret").value
+  );
+  keyDisplay.textContent=result.key;
+  message.textContent="Key generated successfully!";
+ }catch(e){
+  message.textContent=e.message;
+ }
+};
+
+document.getElementById("copy").onclick=async()=>{
+ const key=keyDisplay.textContent;
+ if(key==="No key generated")return;
+ await navigator.clipboard.writeText(key);
+ message.textContent="Key copied!";
+};
+
+document.getElementById("verify").onclick=async()=>{
+ message.textContent="Checking key...";
+ try{
+  const result=await request(
+   "/verify",
+   {key:document.getElementById("verifyKey").value}
+  );
+  message.textContent=result.valid?
+   "Access key is valid!":"Invalid or expired key.";
+ }catch(e){
+  message.textContent=e.message;
+ }
+};
+</script>
+</body>
+</html>
+
